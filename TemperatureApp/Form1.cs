@@ -10,11 +10,6 @@ namespace TemperatureApp
             InitializeComponent();
         }
 
-        private void удалитьпоНомеруToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-
-        }
-
         private void Form1_Load(object sender, EventArgs e)
         {
             openFileDialog1.Filter = "Текстовые файлы (*.txt)|*.txt";
@@ -27,6 +22,10 @@ namespace TemperatureApp
             dataGridView1.Columns[1].Width = 150;
             dataGridView1.AllowUserToAddRows = false;
             dataGridView1.ReadOnly = true;
+
+            dataGridView1.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dataGridView1.Columns[0].FillWeight = 100;
+            dataGridView1.Columns[1].FillWeight = 100;
         }
 
         private void RefreshTable()
@@ -36,6 +35,9 @@ namespace TemperatureApp
             {
                 dataGridView1.Rows.Add(r.Day, r.Temp);
             }
+
+            double avg = records.Count > 0 ? records.Average(r => r.Temp) : 0;
+            statusLabel.Text = "Записей: " + records.Count + " | Средняя: " + avg.ToString("F2");
         }
 
         private void SaveToFile()
@@ -123,38 +125,34 @@ namespace TemperatureApp
 
         private void добавитьВНачалоToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            string dayStr = Microsoft.VisualBasic.Interaction.InputBox(
-    "Введите день (1-31):", "Добавить в начало", "1");
-            if (!int.TryParse(dayStr, out int day)) return;
-
-            string tempStr = Microsoft.VisualBasic.Interaction.InputBox(
-                "Введите температуру:", "Добавить в начало", "0");
-            if (!double.TryParse(tempStr, out double temp)) return;
-
-            records.Insert(0, new TemperatureRecord(day, temp));
-            RefreshTable();
-            SaveToFile();
+            using (var f = new RecordForm())
+            {
+                if (f.ShowDialog() == DialogResult.OK)
+                {
+                    records.Insert(0, new TemperatureRecord(f.Day, f.Temp));
+                    RefreshTable();
+                    SaveToFile();
+                }
+            }
         }
 
         private void добавитьВКонецToolStripMenuItem_Click(object sender, EventArgs e)
         {
-            string dayStr = Microsoft.VisualBasic.Interaction.InputBox(
-    "Введите день (1-31):", "Добавить в конец", "1");
-            if (!int.TryParse(dayStr, out int day)) return;
-
-            string tempStr = Microsoft.VisualBasic.Interaction.InputBox(
-                "Введите температуру:", "Добавить в конец", "0");
-            if (!double.TryParse(tempStr, out double temp)) return;
-
-            records.Add(new TemperatureRecord(day, temp));
-            RefreshTable();
-            SaveToFile();
+            using (var f = new RecordForm())
+            {
+                if (f.ShowDialog() == DialogResult.OK)
+                {
+                    records.Add(new TemperatureRecord(f.Day, f.Temp));
+                    RefreshTable();
+                    SaveToFile();
+                }
+            }
         }
 
         private void добавитьПоНомеруToolStripMenuItem_Click(object sender, EventArgs e)
         {
             string posStr = Microsoft.VisualBasic.Interaction.InputBox(
-    "Введите номер позиции (с 1):", "Добавить по номеру", "1");
+         "Введите номер позиции (с 1):", "Добавить по номеру", "1");
             if (!int.TryParse(posStr, out int pos)) return;
             if (pos < 1 || pos > records.Count + 1)
             {
@@ -162,20 +160,18 @@ namespace TemperatureApp
                 return;
             }
 
-            string dayStr = Microsoft.VisualBasic.Interaction.InputBox(
-                "Введите день (1-31):", "Добавить по номеру", "1");
-            if (!int.TryParse(dayStr, out int day)) return;
-
-            string tempStr = Microsoft.VisualBasic.Interaction.InputBox(
-                "Введите температуру:", "Добавить по номеру", "0");
-            if (!double.TryParse(tempStr, out double temp)) return;
-
-            records.Insert(pos - 1, new TemperatureRecord(day, temp));
-            RefreshTable();
-            SaveToFile();
+            using (var f = new RecordForm())
+            {
+                if (f.ShowDialog() == DialogResult.OK)
+                {
+                    records.Insert(pos - 1, new TemperatureRecord(f.Day, f.Temp));
+                    RefreshTable();
+                    SaveToFile();
+                }
+            }
         }
 
-        private void удалитьПоНомеруToolStripMenuItem_Click_1(object sender, EventArgs e)
+        private void удалитьПоНомеруToolStripMenuItem_Click(object sender, EventArgs e)
         {
             string posStr = Microsoft.VisualBasic.Interaction.InputBox(
     "Введите номер записи для удаления (с 1):", "Удалить по номеру", "1");
@@ -185,6 +181,10 @@ namespace TemperatureApp
                 MessageBox.Show("Записи с таким номером нет.");
                 return;
             }
+
+            if (MessageBox.Show("Удалить запись №" + pos + "?", "Подтверждение",
+        MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                return;
 
             records.RemoveAt(pos - 1);
             RefreshTable();
@@ -204,6 +204,10 @@ namespace TemperatureApp
                 return;
             }
 
+            if (MessageBox.Show("Удалить запись с днём " + key + "?", "Подтверждение",
+        MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                return;
+
             records.RemoveAt(index);
             RefreshTable();
             SaveToFile();
@@ -220,17 +224,15 @@ namespace TemperatureApp
                 return;
             }
 
-            string dayStr = Microsoft.VisualBasic.Interaction.InputBox(
-                "Новый день (1-31):", "Изменить по номеру", records[pos - 1].Day.ToString());
-            if (!int.TryParse(dayStr, out int day)) return;
-
-            string tempStr = Microsoft.VisualBasic.Interaction.InputBox(
-                "Новая температура:", "Изменить по номеру", records[pos - 1].Temp.ToString());
-            if (!double.TryParse(tempStr, out double temp)) return;
-
-            records[pos - 1] = new TemperatureRecord(day, temp);
-            RefreshTable();
-            SaveToFile();
+            using (var f = new RecordForm(records[pos - 1].Day, records[pos - 1].Temp))
+            {
+                if (f.ShowDialog() == DialogResult.OK)
+                {
+                    records[pos - 1] = new TemperatureRecord(f.Day, f.Temp);
+                    RefreshTable();
+                    SaveToFile();
+                }
+            }
         }
 
         private void изменитьПоКлючуToolStripMenuItem_Click(object sender, EventArgs e)
@@ -246,13 +248,15 @@ namespace TemperatureApp
                 return;
             }
 
-            string tempStr = Microsoft.VisualBasic.Interaction.InputBox(
-                "Новая температура:", "Изменить по ключу", records[index].Temp.ToString());
-            if (!double.TryParse(tempStr, out double temp)) return;
-
-            records[index].Temp = temp;
-            RefreshTable();
-            SaveToFile();
+            using (var f = new RecordForm(records[index].Day, records[index].Temp))
+            {
+                if (f.ShowDialog() == DialogResult.OK)
+                {
+                    records[index] = new TemperatureRecord(f.Day, f.Temp);
+                    RefreshTable();
+                    SaveToFile();
+                }
+            }
         }
 
         private void дниВышеСреднейToolStripMenuItem_Click(object sender, EventArgs e)
@@ -320,6 +324,28 @@ namespace TemperatureApp
             result += "С " + records[maxStart].Day + " по " + records[maxStart + maxLen - 1].Day + " день.";
 
             MessageBox.Show(result, "Отрезок с отрицательной температурой");
+        }
+
+        private void экспортВCSVToolStripMenuItem_Click(object sender, EventArgs e)
+        {
+            using (SaveFileDialog sfd = new SaveFileDialog())
+            {
+                sfd.Filter = "CSV файлы (*.csv)|*.csv";
+                sfd.FileName = "temperatures.csv";
+
+                if (sfd.ShowDialog() == DialogResult.OK)
+                {
+                    using (StreamWriter sw = new StreamWriter(sfd.FileName, false, System.Text.Encoding.UTF8))
+                    {
+                        sw.WriteLine("День;Температура");
+                        foreach (var r in records)
+                        {
+                            sw.WriteLine(r.Day + ";" + r.Temp);
+                        }
+                    }
+                    MessageBox.Show("Экспорт выполнен.");
+                }
+            }
         }
     }
 }
